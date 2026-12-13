@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://3809779443a-dot.github.io/autoforge-tools/sitemap.xml
