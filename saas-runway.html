@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Micro-SaaS MRR, Churn &amp; Runway Calculator</title>
+<style>
+  :root {
+    --bg: #090d16;
+    --panel: #111827;
+    --panel-2: #1a2335;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #06B6D4;
+    --secondary: #6366F1;
+    --good-bg: rgba(16, 185, 129, 0.12);
+    --good-border: rgba(16, 185, 129, 0.35);
+    --warn-bg: rgba(245, 158, 11, 0.14);
+    --warn-border: rgba(245, 158, 11, 0.40);
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --panel-2: #f8fafc;
+    --border: rgba(15, 23, 42, 0.10);
+    --text: #0f172a;
+    --muted: #475569;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 16px; padding: 24px 28px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 18px; margin-bottom: 22px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+  }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 5px 11px; border-radius: 999px;
+    background: linear-gradient(135deg, var(--accent), var(--secondary));
+    color: #fff; margin-bottom: 10px;
+  }
+  h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .subtitle { color: var(--muted); font-size: 14px; max-width: 780px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button {
+    cursor: pointer; border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 13px;
+    font-weight: 600; transition: all 0.15s ease;
+  }
+  button:hover { border-color: var(--accent); transform: translateY(-1px); }
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--secondary));
+    color: #fff; border: none;
+  }
+  .grid {
+    display: grid; grid-template-columns: 390px 1fr; gap: 22px; align-items: start;
+  }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 18px; padding: 22px;
+  }
+  .card-title {
+    font-size: 15px; font-weight: 700; margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .input-group { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .input-group:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .input-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; gap: 8px; }
+  .input-label { font-size: 13px; font-weight: 600; }
+  .input-val-wrap { display: flex; align-items: center; gap: 5px; }
+  .num-input {
+    width: 98px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 13px; font-weight: 700; text-align: right;
+  }
+  .unit { font-size: 12px; color: var(--muted); font-weight: 600; min-width: 24px; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--accent); cursor: pointer; margin: 4px 0;
+  }
+  .tip { font-size: 11.5px; color: var(--muted); }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+    gap: 14px; margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px 18px; position: relative; overflow: hidden;
+  }
+  .kpi::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+    background: linear-gradient(180deg, var(--accent), var(--secondary));
+  }
+  .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 23px; font-weight: 800; margin: 6px 0 4px; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+  .alert {
+    padding: 14px 18px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+    margin-bottom: 18px; border: 1px solid var(--good-border); background: var(--good-bg);
+  }
+  .alert.warn { border-color: var(--warn-border); background: var(--warn-bg); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  td { padding: 11px 8px; border-bottom: 1px solid var(--border); }
+  td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: none; }
+  .chart-box { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .upgrade-banner {
+    margin-top: 18px; padding: 22px; border-radius: 16px;
+    background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(59,130,246,0.16));
+    border: 1px solid var(--accent); text-align: center;
+  }
+  .upgrade-banner h3 { font-size: 18px; margin-bottom: 6px; }
+  .upgrade-banner p { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 26px; }
+  @media print {
+    .toolbar, input[type="range"] { display: none !important; }
+    body { background: #fff; color: #000; padding: 0; }
+    .card, header { box-shadow: none; border: 1px solid #cbd5e1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <span class="badge">FREE MINI EDITION</span>
+      <h1>Free Micro-SaaS MRR, Churn &amp; Runway Calculator</h1>
+      <p class="subtitle">Free Instant Quick-Checker Edition • Upgrade to Pro for Full Breakdown, 12-Period Forecast, CSV Export &amp; 10-Page Playbook</p>
+    </div>
+    <div class="toolbar">
+      <button onclick="toggleTheme()">Light / Dark</button>
+      <button onclick="saveScenario()">Save Scenario</button>
+      <button onclick="resetDefaults()">Reset</button>
+      
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-title">
+        <span>Scenario Inputs</span>
+        <span style="font-size:12px;color:var(--muted)" id="saveStatus">Live Model</span>
+      </div>
+      <div id="inputsContainer"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>Executive Output & Strategic Diagnostics</span>
+        <span style="font-size:12px;color:var(--muted)">Real-Time Calculation</span>
+      </div>
+      <div id="diagnosisBox" class="alert"></div>
+      <div id="kpiGrid" class="kpi-grid"></div>
+
+      <div id="proSection">
+        <div class="card-title" style="margin-top:8px;"><span>Itemized Financial Breakdown</span></div>
+        <table id="breakdownTable"></table>
+
+        <div class="chart-box">
+          <div class="card-title"><span id="chartTitle">Projection</span></div>
+          <div id="svgChartWrap" style="width:100%;overflow-x:auto;"></div>
+        </div>
+      </div>
+
+      <div id="freeUpgradeBox" class="upgrade-banner" style="display:none;">
+        <h3>Unlock the Complete Pro Executive Toolkit ($32)</h3>
+        <p>Get all 6 advanced KPI cards, itemized P&amp;L waterfall breakdown, 12-period SVG forecast chart, 1-click CSV/PDF client exports, the 10-page Executive Playbook PDF, and 3 ready-to-import Spreadsheet Templates.</p>
+        <a href="https://autoforgetools.gumroad.com/l/saas-unit-economics-runway-kit" style="display:inline-block;text-decoration:none;padding:10px 20px;border-radius:10px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--accent),var(--secondary));">Upgrade to Full Pro Bundle</a>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    SaaS Runway &amp; LTV:CAC Kit • Works 100% Offline in Any Modern Browser • Commercial Personal/Business Use License Included
+  </footer>
+</div>
+
+<script>
+const INPUT_SCHEMA = [{"id": "currentMrr", "label": "Current Monthly Recurring Revenue (MRR)", "unit": "$", "min": 0, "max": 500000, "step": 500, "default": 12000, "tip": "Starting active subscription MRR."}, {"id": "arpu", "label": "Average Revenue Per Account (ARPU/mo)", "unit": "$", "min": 5, "max": 2000, "step": 5, "default": 49, "tip": "Blended monthly subscription price per customer."}, {"id": "newCustomersMo", "label": "New Paying Customers Added / Month", "unit": "cust", "min": 1, "max": 2000, "step": 2, "default": 35, "tip": "Monthly new paid conversions."}, {"id": "monthlyChurnPct", "label": "Monthly Revenue Churn Rate", "unit": "%", "min": 0.5, "max": 25.0, "step": 0.5, "default": 4.5, "tip": "Percentage of MRR cancelled each month."}, {"id": "grossMarginPct", "label": "SaaS Gross Margin (After Infra/API)", "unit": "%", "min": 30, "max": 98, "step": 1, "default": 82, "tip": "Revenue left after hosting, LLM API tokens, and support."}, {"id": "cac", "label": "Customer Acquisition Cost (CAC)", "unit": "$", "min": 5, "max": 5000, "step": 10, "default": 145, "tip": "Marketing & sales spend per acquired paid user."}, {"id": "monthlyFixedBurn", "label": "Fixed Team & Ops Overhead / Month", "unit": "$", "min": 500, "max": 250000, "step": 500, "default": 14500, "tip": "Payroll, contractors, legal, tools excluding ad CAC."}, {"id": "cashBalance", "label": "Current Bank Cash Reserve", "unit": "$", "min": 1000, "max": 5000000, "step": 5000, "default": 120000, "tip": "Available cash runway reserve."}];
+const IS_FREE = true;
+const STORAGE_KEY = "autoforge_" + "saas-unit-economics-runway-kit";
+let state = {};
+let lastResult = null;
+
+function init() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (e) {}
+  INPUT_SCHEMA.forEach(inp => {
+    state[inp.id] = (saved && typeof saved[inp.id] === "number") ? saved[inp.id] : inp.default;
+  });
+  renderInputs();
+  recalculate();
+}
+
+function renderInputs() {
+  const wrap = document.getElementById("inputsContainer");
+  wrap.innerHTML = "";
+  INPUT_SCHEMA.forEach(inp => {
+    const div = document.createElement("div");
+    div.className = "input-group";
+    div.innerHTML = `
+      <div class="input-head">
+        <label class="input-label" for="num_${inp.id}">${inp.label}</label>
+        <div class="input-val-wrap">
+          <input class="num-input" type="number" id="num_${inp.id}" min="${inp.min}" max="${inp.max}" step="${inp.step}" value="${state[inp.id]}">
+          <span class="unit">${inp.unit}</span>
+        </div>
+      </div>
+      <input type="range" id="rng_${inp.id}" min="${inp.min}" max="${inp.max}" step="${inp.step}" value="${state[inp.id]}">
+      <div class="tip">${inp.tip || ""}</div>
+    `;
+    wrap.appendChild(div);
+    const numEl = div.querySelector("#num_" + inp.id);
+    const rngEl = div.querySelector("#rng_" + inp.id);
+    numEl.addEventListener("input", () => {
+      const val = parseFloat(numEl.value);
+      if (!isNaN(val)) { state[inp.id] = val; rngEl.value = val; recalculate(); }
+    });
+    rngEl.addEventListener("input", () => {
+      const val = parseFloat(rngEl.value);
+      if (!isNaN(val)) { state[inp.id] = val; numEl.value = val; recalculate(); }
+    });
+  });
+}
+
+function computeModel(v) {
+  
+            const grossProfitPerCustMo = v.arpu * (v.grossMarginPct / 100);
+            const churnDec = Math.max(0.005, v.monthlyChurnPct / 100);
+            const ltv = grossProfitPerCustMo / churnDec;
+            const ltvCac = ltv / Math.max(1, v.cac);
+            const paybackMonths = v.cac / Math.max(1, grossProfitPerCustMo);
+            const mrrCeiling = (v.newCustomersMo * v.arpu) / churnDec;
+
+            let mrr = v.currentMrr;
+            const chart = [];
+            for (let m = 1; m <= 12; m++) {
+                mrr = mrr * (1 - churnDec) + (v.newCustomersMo * v.arpu);
+                chart.push({ label: 'M' + m, value: Math.round(mrr) });
+            }
+            const month12Arr = mrr * 12;
+            const currentMonthlyAcqSpend = v.newCustomersMo * v.cac;
+            const currentGrossProfit = v.currentMrr * (v.grossMarginPct / 100);
+            const netBurn = (v.monthlyFixedBurn + currentMonthlyAcqSpend) - currentGrossProfit;
+            const runway = netBurn <= 0 ? "Default Alive (Cash+)" : (v.cashBalance / netBurn).toFixed(1) + " mos";
+
+            let diagnosis = "Healthy SaaS Unit Economics: LTV:CAC >= 3.0x with capital-efficient CAC payback.";
+            let severity = "good";
+            if (ltvCac < 3.0) {
+                diagnosis = "LTV:CAC Below 3.0x Benchmark (" + ltvCac.toFixed(1) + "x): Either reduce monthly churn through annual plan incentives, raise ARPU tiers, or tighten paid CAC.";
+                severity = "warn";
+            } else if (netBurn > 0 && (v.cashBalance / netBurn) < 9) {
+                diagnosis = "Short Cash Runway Alert (<9 Months): Push annual upfront prepay plans (2 months free) to pull CAC payback forward immediately.";
+                severity = "warn";
+            }
+
+            return {
+                kpis: [
+                    { label: "LTV : CAC Ratio", value: ltvCac.toFixed(1) + "x", sub: "Customer Gross LTV: $" + Math.round(ltv).toLocaleString() },
+                    { label: "CAC Payback Period", value: paybackMonths.toFixed(1) + " mos", sub: "Gross Margin/User: $" + grossProfitPerCustMo.toFixed(2) + "/mo" },
+                    { label: "12-Month Projected ARR", value: "$" + Math.round(month12Arr).toLocaleString(), sub: "Month-12 MRR: $" + Math.round(mrr).toLocaleString() },
+                    { label: "Cash Runway Status", value: runway, sub: netBurn <= 0 ? "+$" + Math.abs(Math.round(netBurn)).toLocaleString() + "/mo Net Cash" : "-$" + Math.round(netBurn).toLocaleString() + "/mo Net Burn" },
+                    { label: "Mathematical MRR Ceiling", value: "$" + Math.round(mrrCeiling).toLocaleString() + "/mo", sub: "At current acquisition & " + v.monthlyChurnPct + "% churn" },
+                    { label: "Gross Margin Efficiency", value: v.grossMarginPct + "%", sub: "AI/Cloud COGS: " + (100 - v.grossMarginPct) + "%" }
+                ],
+                breakdown: [
+                    ["Starting MRR / Current ARR", "$" + v.currentMrr.toLocaleString() + " / $" + (v.currentMrr * 12).toLocaleString()],
+                    ["Monthly New MRR Added", "+$" + (v.newCustomersMo * v.arpu).toLocaleString()],
+                    ["Month-1 Churned MRR", "-$" + Math.round(v.currentMrr * churnDec).toLocaleString()],
+                    ["Monthly Acquisition Spend (New Users × CAC)", "-$" + Math.round(currentMonthlyAcqSpend).toLocaleString()],
+                    ["Fixed Payroll & Ops Burn", "-$" + v.monthlyFixedBurn.toLocaleString()],
+                    ["Month-12 Exit MRR Forecast", "$" + Math.round(mrr).toLocaleString()]
+                ],
+                chartTitle: "12-Month Compounding MRR Trajectory ($)",
+                chart: chart,
+                diagnosis: diagnosis,
+                severity: severity
+            };
+        
+}
+
+function renderChart(items) {
+  if (!items || !items.length) return "";
+  const w = 680, h = 210, padB = 30, padT = 22;
+  const maxVal = Math.max(1, ...items.map(d => d.value));
+  const barW = Math.floor((w - 40) / items.length) - 8;
+  let bars = "";
+  items.forEach((d, i) => {
+    const bh = Math.max(4, Math.round(((h - padB - padT) * d.value) / maxVal));
+    const x = 24 + i * (barW + 8);
+    const y = h - padB - bh;
+    const shortVal = d.value >= 1000 ? "$" + (d.value/1000).toFixed(1) + "k" : "$" + d.value;
+    bars += `
+      <g>
+        <rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="6" fill="url(#barGrad)" opacity="0.92"></rect>
+        <text x="${x + barW/2}" y="${y - 6}" text-anchor="middle" fill="currentColor" font-size="10" opacity="0.78">${shortVal}</text>
+        <text x="${x + barW/2}" y="${h - 10}" text-anchor="middle" fill="currentColor" font-size="11" opacity="0.7">${d.label}</text>
+      </g>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;max-height:230px;">
+    <defs>
+      <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#06B6D4"/>
+        <stop offset="100%" stop-color="#6366F1"/>
+      </linearGradient>
+    </defs>
+    ${bars}
+  </svg>`;
+}
+
+function recalculate() {
+  const res = computeModel(state);
+  lastResult = res;
+  const diag = document.getElementById("diagnosisBox");
+  diag.textContent = res.diagnosis;
+  diag.className = "alert" + (res.severity === "warn" ? " warn" : "");
+
+  const kpis = IS_FREE ? res.kpis.slice(0, 3) : res.kpis;
+  document.getElementById("kpiGrid").innerHTML = kpis.map(k => `
+    <div class="kpi">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>
+  `).join("");
+
+  if (IS_FREE) {
+    document.getElementById("proSection").style.display = "none";
+    document.getElementById("freeUpgradeBox").style.display = "block";
+  } else {
+    document.getElementById("breakdownTable").innerHTML = res.breakdown.map(row => `
+      <tr><td>${row[0]}</td><td>${row[1]}</td></tr>
+    `).join("");
+    document.getElementById("chartTitle").textContent = res.chartTitle || "12-Period Projection";
+    document.getElementById("svgChartWrap").innerHTML = renderChart(res.chart || []);
+  }
+}
+
+function toggleTheme() {
+  const root = document.documentElement;
+  root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+}
+
+function saveScenario() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.getElementById("saveStatus").textContent = "Saved Locally ✓";
+    setTimeout(() => document.getElementById("saveStatus").textContent = "Live Model", 2200);
+  } catch (e) {}
+}
+
+function resetDefaults() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  INPUT_SCHEMA.forEach(inp => state[inp.id] = inp.default);
+  renderInputs();
+  recalculate();
+}
+
+function exportCsv() {
+  if (!lastResult) return;
+  const rows = [["Section", "Metric", "Value"]];
+  INPUT_SCHEMA.forEach(inp => rows.push(["Input", inp.label, state[inp.id] + " " + inp.unit]));
+  lastResult.kpis.forEach(k => rows.push(["KPI", k.label, k.value]));
+  lastResult.breakdown.forEach(b => rows.push(["Breakdown", b[0], b[1]]));
+  const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "saas-unit-economics-runway-kit" + "-scenario-report.csv";
+  a.click();
+}
+
+init();
+</script>
+</body>
+</html>
